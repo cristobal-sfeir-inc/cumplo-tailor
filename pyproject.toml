@@ -1,29 +1,27 @@
 [tool.poetry]
 name = "cumplo-tailor"
-version = "1.2.0"
+version = "2.0.0"
 description = "A configuration service that empowers users to customize their investment preferences and notification settings"
-authors = ["Cristobal Sfeir <cnsfeir@uc.cl>"]
+authors = ["Cristobal Sfeir <hello@cristobalsfeir.com>"]
 packages = [{ include = "cumplo_tailor" }]
 
 [tool.poetry.dependencies]
 python = "^3.13"
-requests = "^2.28.1"
-arrow = "^1.2.3"
 pydantic = "^2.1.1"
-python-dotenv = "^1.0.0"
-google-cloud-logging = "^3.5.0"
 fastapi = "^0.109.1"
 uvicorn = "^0.23.1"
+python-dotenv = "^1.0.0"
+google-cloud-logging = "^3.5.0"
 google-api-python-client = "^2.158.0"
 google-auth = "^2.37.0"
-google-auth-oauthlib = "^1.2.1"
-google-auth-httplib2 = "^0.2.0"
-cumplo-common = { version = "^1.12.7", source = "cumplo-pypi" }
+cumplo-common = { version = "^2.1.0", source = "cumplo-pypi" }
 
-[tool.poetry.dev-dependencies]
+[tool.poetry.group.dev.dependencies]
 ruff = "^0.8.0"
 basedpyright = ">=1.0"
 docformatter = "^1.7.5"
+pytest = "^8.3.2"
+httpx = "^0.26.0"
 
 [[tool.poetry.source]]
 name = "cumplo-pypi"

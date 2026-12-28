@@ -13,7 +13,7 @@ from fastapi.requests import Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from cumplo_tailor.routers import channels, credentials, filters, subscriptions, users
+from cumplo_tailor.routers import channels, filters, subscriptions, users
 from cumplo_tailor.utils.constants import IS_TESTING, LOG_FORMAT
 
 # NOTE: Mute noisy third-party loggers
@@ -52,7 +52,6 @@ app.include_router(
 )
 app.include_router(filters.router, dependencies=[Depends(authenticate)])
 app.include_router(channels.router, dependencies=[Depends(authenticate)])
-app.include_router(credentials.router, dependencies=[Depends(authenticate)])
 
 # Internal routes
 app.include_router(subscriptions.router)

@@ -67,7 +67,7 @@ def _create_channel(request: Request, channel_type: ChannelType, payload: dict) 
         raise HTTPException(HTTPStatus.CONFLICT, detail="The Channel already exists")
 
     user.channels[str(channel.id)] = channel
-    firestore.client.users.put(user)
+    firestore.client.users.update(user, "channels")
 
     return channel.json()
 
@@ -100,7 +100,7 @@ def _update_whatsapp_channel(request: Request, payload: dict) -> dict:
     channel.phone_number = str(phone_number)
 
     user.channels[str(channel.id)] = channel
-    firestore.client.users.put(user)
+    firestore.client.users.update(user, "channels")
 
     return channel.json()
 
@@ -137,7 +137,7 @@ def _update_webhook_channel(request: Request, id_channel: str, payload: dict) ->
     channel.url = str(url)
 
     user.channels[str(channel.id)] = channel
-    firestore.client.users.put(user)
+    firestore.client.users.update(user, "channels")
 
     return channel.json()
 
@@ -174,7 +174,7 @@ def _update_ifttt_channel(request: Request, id_channel: str, payload: dict) -> d
     channel.event = str(event)
 
     user.channels[str(channel.id)] = channel
-    firestore.client.users.put(user)
+    firestore.client.users.update(user, "channels")
 
     return channel.json()
 
@@ -204,7 +204,7 @@ def _enable_channel_event(request: Request, id_channel: str, event: PublicEvent)
         # NOTE: Otherwise add to enabled_events
         channel.enabled_events.add(event)
 
-    firestore.client.users.put(user)
+    firestore.client.users.update(user, "channels")
 
 
 @router.delete("/{id_channel}/events/{event}", status_code=HTTPStatus.NO_CONTENT)
@@ -240,7 +240,7 @@ def _disable_channel_event(request: Request, id_channel: str, event: PublicEvent
         # NOTE: Otherwise remove from enabled_events
         channel.enabled_events.discard(event)
 
-    firestore.client.users.put(user)
+    firestore.client.users.update(user, "channels")
 
 
 @router.delete("/{id_channel}", status_code=HTTPStatus.NO_CONTENT)
@@ -257,4 +257,4 @@ def _delete_channel(request: Request, id_channel: str) -> None:
         raise HTTPException(HTTPStatus.NOT_FOUND)
 
     del user.channels[id_channel]
-    firestore.client.users.put(user)
+    firestore.client.users.update(user, "channels")

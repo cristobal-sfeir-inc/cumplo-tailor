@@ -31,7 +31,6 @@ features or fixing bugs, include tests in `tests/` to cover the changed path. Ru
 `poetry run pytest`.
 
 ## CI / CD
-- **PR gate:** `.github/workflows/lint.yml` runs `make lint` on every pull request.
   The workflow authenticates to Artifact Registry via Workload Identity Federation before
   installing dependencies. A passing lint gate is required before merge.
 - **Deploy:** Google Cloud Build deploys on push to `master` (lint is NOT re-run by Cloud Build).
@@ -59,3 +58,9 @@ features or fixing bugs, include tests in `tests/` to cover the changed path. Ru
 - [ ] Run `make format`, then `make lint` and ensure it passes.
 - [ ] No secrets or credential files committed (`cumplo-pypi-credentials.json` is gitignored).
 - [ ] Version not required (this is a service, not a published library).
+
+## Rules
+- Save only the setting that changed, with `users.update(user, "filters")`. Never `users.put`, which rewrites the whole user.
+- This service never receives passwords. The Cumplo login belongs to cumplo-accountant.
+- It runs a single worker. With eight, the first request took longer than the 15 seconds that the gateway waits.
+- Images are built by `cloudbuild.yaml` on every push to `master`, without stored credentials.

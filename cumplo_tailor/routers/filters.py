@@ -62,7 +62,7 @@ def _create_filter(request: Request, payload: dict) -> dict:
         raise HTTPException(HTTPStatus.CONFLICT, detail="Filter already exists")
 
     user.filters[str(filter_.id)] = filter_
-    firestore.client.users.put(user)
+    firestore.client.users.update(user, "filters")
     return filter_.json()
 
 
@@ -93,7 +93,7 @@ def _update_filter(request: Request, payload: dict, id_filter: str) -> dict:
             raise HTTPException(HTTPStatus.CONFLICT, detail="The updated filter already exists")
 
     user.filters[str(new_filter.id)] = new_filter
-    firestore.client.users.put(user)
+    firestore.client.users.update(user, "filters")
     return new_filter.json()
 
 
@@ -111,4 +111,4 @@ def _delete_filter(request: Request, id_filter: str) -> None:
         raise HTTPException(HTTPStatus.NOT_FOUND)
 
     del user.filters[id_filter]
-    firestore.client.users.put(user)
+    firestore.client.users.update(user, "filters")

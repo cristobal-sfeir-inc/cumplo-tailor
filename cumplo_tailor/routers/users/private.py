@@ -31,10 +31,10 @@ def _retrieve_user(id_user: str) -> dict:
         HTTPException: If the user is not found (404)
 
     """
-    if not (user_ := firestore.client.users.get(id_user)):
+    try:
+        return firestore.client.users.get(id_user).json()
+    except KeyError:
         raise HTTPException(HTTPStatus.NOT_FOUND)
-
-    return user_.json()
 
 
 @router.post("", status_code=HTTPStatus.CREATED)
@@ -109,8 +109,11 @@ def _enable_user(id_user: str) -> None:
         HTTPException: If the user is not found (404)
 
     """
-    if not (user := firestore.client.disabled.get(id_user)):
+    try:
+        user = firestore.client.disabled.get(id_user)
+    except KeyError:
         raise HTTPException(HTTPStatus.NOT_FOUND)
 
-    firestore.client.users.put(user)
-    firestore.client.disabled.delete(user)
+    # NOTE: Disabling removes the API key. `create` restores it, and `disabled.delete` would remove it again
+    firestore.client.users.create(user)
+    firestore.client.disabled.collection.document(str(user.id)).delete()
