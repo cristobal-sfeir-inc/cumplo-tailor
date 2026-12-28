@@ -1,3 +1,5 @@
+"""Channel management controllers."""
+
 from collections.abc import Iterable
 from http import HTTPStatus
 from typing import cast
@@ -44,8 +46,8 @@ class ChannelsController:
             HTTPException: When the webhook URL already exists (409)
 
         """
-        webhook_channels = cls._filter(user, exclude=channel, channel_type=ChannelType.WEBHOOK)
-        if len(list(webhook_channels)) >= MAX_WEBHOOKS:
+        webhook_channels = list(cls._filter(user, exclude=channel, channel_type=ChannelType.WEBHOOK))
+        if len(webhook_channels) >= MAX_WEBHOOKS:
             raise HTTPException(HTTPStatus.CONFLICT, detail="Max amount of webhooks reached")
 
         for webhook_channel in webhook_channels:

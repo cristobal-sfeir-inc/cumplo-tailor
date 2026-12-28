@@ -1,3 +1,5 @@
+"""Admin user management routes."""
+
 from http import HTTPStatus
 from logging import getLogger
 
@@ -29,10 +31,10 @@ def _retrieve_user(id_user: str) -> dict:
         HTTPException: If the user is not found (404)
 
     """
-    if not (user_ := firestore.client.users.get(id_user)):
+    try:
+        return firestore.client.users.get(id_user).json()
+    except KeyError:
         raise HTTPException(HTTPStatus.NOT_FOUND)
-
-    return user_.json()
 
 
 @router.post("", status_code=HTTPStatus.CREATED)
@@ -54,7 +56,7 @@ def _update_user(payload: dict, id_user: str) -> dict:
     try:
         user = firestore.client.users.get(id_user)
     except KeyError:
-        raise HTTPException(HTTPStatus.NOT_FOUND)  # noqa: B904
+        raise HTTPException(HTTPStatus.NOT_FOUND)
 
     data = update_dictionary(user.model_dump(), payload)
     new_user = User.model_validate(data)
@@ -75,7 +77,7 @@ def _delete_user(id_user: str) -> None:
     try:
         user = firestore.client.users.get(id_user)
     except KeyError:
-        raise HTTPException(HTTPStatus.NOT_FOUND)  # noqa: B904
+        raise HTTPException(HTTPStatus.NOT_FOUND)
 
     firestore.client.users.delete(user)
 
@@ -92,7 +94,7 @@ def _disable_user(id_user: str) -> None:
     try:
         user = firestore.client.users.get(id_user)
     except KeyError:
-        raise HTTPException(HTTPStatus.NOT_FOUND)  # noqa: B904
+        raise HTTPException(HTTPStatus.NOT_FOUND)
 
     firestore.client.disabled.put(user)
     firestore.client.users.delete(user)
@@ -107,8 +109,11 @@ def _enable_user(id_user: str) -> None:
         HTTPException: If the user is not found (404)
 
     """
-    if not (user := firestore.client.disabled.get(id_user)):
+    try:
+        user = firestore.client.disabled.get(id_user)
+    except KeyError:
         raise HTTPException(HTTPStatus.NOT_FOUND)
 
-    firestore.client.users.put(user)
-    firestore.client.disabled.delete(user)
+    # NOTE: Disabling removes the API key. `create` restores it, and `disabled.delete` would remove it again
+    firestore.client.users.create(user)
+    firestore.client.disabled.collection.document(str(user.id)).delete()
