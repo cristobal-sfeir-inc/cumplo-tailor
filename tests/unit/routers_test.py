@@ -80,23 +80,13 @@ def test_only_saves_what_changed(  # noqa: PLR0913, PLR0917
     users.put.assert_not_called()
 
 
-def test_old_name_of_the_minimum_return(api: TestClient, user: User) -> None:
-    """Should accept it, but save and show only the new one."""
-    body = {"name": "Net", "minimum_monthly_profit_rate": "0.015"}
-    created = api.post("/filters", json=body, headers=HEADERS)
-    assert created.status_code == 201
-    assert created.json()["minimum_monthly_net_return"] == "0.015"
-    assert "minimum_monthly_profit_rate" not in user.json()["filters"][created.json()["id"]]
-
-
-@pytest.mark.parametrize(
-    "body", [{"minimum_irr": 10}, {"minimum_net_return": "0.1"}, {"minimum_monthly_profit_rate": "0.01"}]
-)
-def test_minimums_that_no_longer_exist(api: TestClient, users: MagicMock, body: dict) -> None:
-    """Should refuse them, or both names at once, and save nothing."""
-    response = api.patch(f"/filters/{FILTER}", json=body, headers=HEADERS)
-    assert response.status_code == 422
-    assert "minimum_monthly_net_return" in response.text
+@pytest.mark.parametrize("name", ["minimum_irr", "minimum_monthly_profit_rate", "minimum_monthly_net_retrun"])
+def test_unknown_limits(api: TestClient, users: MagicMock, name: str) -> None:
+    """Should refuse them instead of ignoring them, and save nothing."""
+    for method, path in (("POST", "/filters"), ("PATCH", f"/filters/{FILTER}")):
+        response = api.request(method, path, json={name: "0.01"}, headers=HEADERS)
+        assert response.status_code == 422
+        assert name in response.text
     users.update.assert_not_called()
 
 
