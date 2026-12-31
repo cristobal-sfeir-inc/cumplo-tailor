@@ -20,7 +20,7 @@ def user() -> User:
         "name": "Someone",
         "api_key": "key",
         "email": "a@example.com",
-        "filters": {FILTER: {"id": FILTER, "name": "Mine", "minimum_irr": 12}},
+        "filters": {FILTER: {"id": FILTER, "name": "Mine", "minimum_monthly_net_return": "0.012"}},
         "channels": {
             WHATSAPP: {"id": WHATSAPP, "type_": "WHATSAPP", "phone_number": "+56900000000"},
             IFTTT: {"id": IFTTT, "type_": "IFTTT", "key": "abc", "event": "cumplo"},
@@ -53,8 +53,8 @@ def api(users: MagicMock) -> TestClient:
 @pytest.mark.parametrize(
     ("method", "path", "body", "status", "attribute"),
     [
-        ("POST", "/filters", {"name": "Other", "minimum_irr": 15}, 201, "filters"),
-        ("PATCH", f"/filters/{FILTER}", {"minimum_irr": 14}, 200, "filters"),
+        ("POST", "/filters", {"name": "Other", "minimum_monthly_net_return": "0.015"}, 201, "filters"),
+        ("PATCH", f"/filters/{FILTER}", {"minimum_monthly_net_return": "0.014"}, 200, "filters"),
         ("DELETE", f"/filters/{FILTER}", None, 204, "filters"),
         ("POST", "/channels/WEBHOOK", {"url": "https://example.com/two"}, 201, "channels"),
         ("PATCH", "/channels/whatsapp", {"phone_number": "+56911111111"}, 200, "channels"),
@@ -80,11 +80,24 @@ def test_only_saves_what_changed(  # noqa: PLR0913, PLR0917
     users.put.assert_not_called()
 
 
-def test_minimum_net_return(api: TestClient, user: User) -> None:
-    """Should accept the filter by net return."""
-    body = {"name": "Net", "minimum_net_return": 0.15}
-    assert api.post("/filters", json=body, headers=HEADERS).status_code == 201
-    assert any(x.minimum_net_return for x in user.filters.values())
+def test_old_name_of_the_minimum_return(api: TestClient, user: User) -> None:
+    """Should accept it, but save and show only the new one."""
+    body = {"name": "Net", "minimum_monthly_profit_rate": "0.015"}
+    created = api.post("/filters", json=body, headers=HEADERS)
+    assert created.status_code == 201
+    assert created.json()["minimum_monthly_net_return"] == "0.015"
+    assert "minimum_monthly_profit_rate" not in user.json()["filters"][created.json()["id"]]
+
+
+@pytest.mark.parametrize(
+    "body", [{"minimum_irr": 10}, {"minimum_net_return": "0.1"}, {"minimum_monthly_profit_rate": "0.01"}]
+)
+def test_minimums_that_no_longer_exist(api: TestClient, users: MagicMock, body: dict) -> None:
+    """Should refuse them, or both names at once, and save nothing."""
+    response = api.patch(f"/filters/{FILTER}", json=body, headers=HEADERS)
+    assert response.status_code == 422
+    assert "minimum_monthly_net_return" in response.text
+    users.update.assert_not_called()
 
 
 def test_repeated_webhook(api: TestClient, users: MagicMock) -> None:
